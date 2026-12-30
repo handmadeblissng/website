@@ -194,16 +194,17 @@ export const SettingsTab: React.FC = () => {
           />
         </label>
 
-        {/* Order Streak Reward Configuration */}
+        {/* Lucky Spin Streak Reward Configuration */}
         <div className="rounded-2xl border border-[#c7b7a3] bg-[#E8d8c4]/60 p-4 space-y-3">
           <label className="flex items-center justify-between gap-4 cursor-pointer">
             <div>
               <p className="text-sm font-semibold text-[#561c24]">
-                Free Shipping Streak Reward
+                Lucky Spin Discount Reward (5%–50% OFF)
               </p>
               <p className="text-xs text-[#6d2932]">
-                After completing the target number of orders (any type), the next physical
-                order gets ₹0 shipping automatically.
+                After completing the target number of orders (any type), customers unlock
+                a Lucky Spin wheel awarding a random 5%–50% discount off their next
+                order&rsquo;s item price.
               </p>
             </div>
             <input
@@ -216,8 +217,8 @@ export const SettingsTab: React.FC = () => {
           {streakEnabled && (
             <div className="max-w-xs pt-1">
               <FormField
-                label="Orders Required Before Free Shipping"
-                hint={`With ${streakTargetOrders || 5}, order #${(Number(streakTargetOrders) || 5) + 1} ships free.`}
+                label="Orders Required Before Lucky Spin"
+                hint={`With ${streakTargetOrders || 5}, completing order #${Number(streakTargetOrders) || 5} unlocks a 5%–50% spin.`}
               >
                 <input
                   type="number"

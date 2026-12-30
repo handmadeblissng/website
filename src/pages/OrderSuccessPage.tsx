@@ -94,8 +94,18 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderId }) =
             </div>
           </div>
 
-          {/* Free Shipping Streak Reward Banner */}
-          {order.freeShippingRewardApplied && (
+          {/* Lucky Spin Discount Reward Banner */}
+          {order.discountPercent && order.discountPercent > 0 ? (
+            <div className="rounded-2xl border border-[#d4b483]/60 bg-[#561c24] px-4 py-3 text-xs text-[#E8d8c4] flex items-center gap-2.5">
+              <Sparkles className="h-4 w-4 shrink-0 text-[#f5d99b]" />
+              <span>
+                <strong>Lucky Spin Discount Applied!</strong> Your{' '}
+                <strong className="text-[#f5d99b]">{order.discountPercent}% OFF</strong>{' '}
+                wheel discount will be deducted from your order price when our studio sends
+                your quote.
+              </span>
+            </div>
+          ) : order.freeShippingRewardApplied ? (
             <div className="rounded-2xl border border-[#561c24]/30 bg-[#561c24] px-4 py-3 text-xs text-[#E8d8c4] flex items-center gap-2.5">
               <Sparkles className="h-4 w-4 shrink-0 text-[#c7b7a3]" />
               <span>
@@ -104,7 +114,7 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({ orderId }) =
                 quote.
               </span>
             </div>
-          )}
+          ) : null}
 
           {/* What happens next */}
           <div className="rounded-2xl border border-dashed border-[#6d2932]/40 bg-[#E8d8c4]/60 p-4 text-xs leading-relaxed text-[#561c24]">

@@ -11,6 +11,13 @@ export default defineConfig({
           react: ['react', 'react-dom'],
           motion: ['framer-motion'],
           icons: ['lucide-react'],
+          firebase: [
+            'firebase/app',
+            'firebase/analytics',
+            'firebase/auth',
+            'firebase/firestore',
+            'firebase/storage',
+          ],
         },
       },
     },

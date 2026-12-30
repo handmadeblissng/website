@@ -15,6 +15,7 @@ import {
   Phone,
   Search,
   Send,
+  Sparkles,
   Tag,
   Trash2,
   Truck,
@@ -25,7 +26,12 @@ import { useStore } from '../../context/StoreContext';
 import { CategorySlug, Order, OrderStatus } from '../../types';
 import { formatPrice } from '../../data/products';
 import { ADVANCE_PERCENT, getPaymentBreakdown } from '../../utils/payment';
-import { getUserOrderStreak, isOrderRewardApplied } from '../../utils/streak';
+import {
+  calculateDiscountAmount,
+  getOrderDiscountPercent,
+  getUserOrderStreak,
+  isLegacyFreeShipOrder,
+} from '../../utils/streak';
 import { ProductArtwork } from '../../components/ProductArtwork';
 import {
   BlossomRatingIcon,
@@ -57,6 +63,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
   const {
     allOrders,
     settings,
+    spinRewards,
     quoteOrder,
     rejectOrder,
     updateOrderStatus,
@@ -78,6 +85,8 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
   // Quote form state
   const [itemsPrice, setItemsPrice] = useState('');
   const [shippingFee, setShippingFee] = useState('0');
+  const [quoteDiscountPercent, setQuoteDiscountPercent] = useState(0);
+  const [quoteSpinRewardId, setQuoteSpinRewardId] = useState<string | undefined>(undefined);
   const [applyFreeShipReward, setApplyFreeShipReward] = useState(false);
   const [estimatedDelivery, setEstimatedDelivery] = useState('');
   const [adminNote, setAdminNote] = useState('');
@@ -163,16 +172,25 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
     const streak = getUserOrderStreak(allOrders, order.userId, settings, {
       email: order.contactEmail,
       excludeOrderId: order.id,
+      spinRewards,
     });
-    const rewardEligible =
-      Boolean(isOrderRewardApplied(order)) ||
-      (order.hasPhysicalItems && streak.rewardUnlocked);
+    const orderDiscountPct = getOrderDiscountPercent(order);
+    const attachedSpinId = order.spinRewardId ?? order.quote?.spinRewardId;
+    const effectiveDiscountPct =
+      orderDiscountPct > 0
+        ? orderDiscountPct
+        : streak.activeReward?.discountPercent ?? 0;
+    const effectiveSpinId =
+      orderDiscountPct > 0 ? attachedSpinId : streak.activeReward?.id;
+    const legacyFreeShip = isLegacyFreeShipOrder(order);
 
     setActiveAction({ orderId: order.id, mode: 'quote' });
     setItemsPrice(order.quote ? String(order.quote.itemsPrice) : '');
-    setApplyFreeShipReward(rewardEligible);
+    setQuoteDiscountPercent(effectiveDiscountPct);
+    setQuoteSpinRewardId(effectiveSpinId);
+    setApplyFreeShipReward(legacyFreeShip);
     setShippingFee(
-      rewardEligible
+      legacyFreeShip
         ? '0'
         : order.quote
         ? String(order.quote.shippingFee)
@@ -212,9 +230,17 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
       setQuoteError('Please specify an estimated delivery or completion timeline.');
       return;
     }
+    const roundedBase = Math.round(base);
+    const roundedDiscount =
+      quoteDiscountPercent > 0
+        ? calculateDiscountAmount(roundedBase, quoteDiscountPercent)
+        : 0;
     quoteOrder(order.id, {
-      itemsPrice: Math.round(base),
+      itemsPrice: roundedBase,
       shippingFee: Math.round(ship),
+      discountPercent: quoteDiscountPercent > 0 ? quoteDiscountPercent : undefined,
+      discountAmount: roundedDiscount > 0 ? roundedDiscount : undefined,
+      spinRewardId: quoteDiscountPercent > 0 ? quoteSpinRewardId : undefined,
       adminNote,
       estimatedDelivery,
       freeShippingRewardApplied: applyFreeShipReward || undefined,
@@ -244,6 +270,8 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
       'Phone',
       'Type',
       'Items',
+      'Discount (%)',
+      'Discount Amount (INR)',
       'Quoted Total (INR)',
       '50% Advance (INR)',
       'Remaining Balance (INR)',
@@ -262,6 +290,8 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
         o.contactPhone,
         o.hasPhysicalItems ? 'Physical' : 'Digital',
         o.items.map((i) => `${i.name} x${i.quantity}`).join('; '),
+        getOrderDiscountPercent(o) > 0 ? String(getOrderDiscountPercent(o)) : '',
+        o.quote?.discountAmount ? String(o.quote.discountAmount) : '',
         o.quote ? String(o.quote.total) : '',
         o.quote ? String(o.advanceAmount ?? breakdown?.advanceAmount ?? '') : '',
         o.quote ? String(o.remainingAmount ?? breakdown?.remainingAmount ?? '') : '',
@@ -389,9 +419,15 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               activeAction?.orderId === order.id && activeAction.mode === 'quote';
             const isRejecting =
               activeAction?.orderId === order.id && activeAction.mode === 'reject';
+            const liveBase = Number(itemsPrice) || 0;
+            const liveDiscountAmount =
+              quoteDiscountPercent > 0
+                ? calculateDiscountAmount(liveBase, quoteDiscountPercent)
+                : 0;
             const liveTotal =
-              (Number(itemsPrice) || 0) +
+              Math.max(0, liveBase - liveDiscountAmount) +
               (applyFreeShipReward ? 0 : Number(shippingFee) || 0);
+            const orderDiscountPct = getOrderDiscountPercent(order);
 
             return (
               <motion.article
@@ -425,11 +461,15 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                           <Gift className="h-3 w-3" /> Gift Wrap
                         </span>
                       )}
-                      {isOrderRewardApplied(order) && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#561c24] px-2.5 py-0.5 text-[10px] font-semibold text-[#E8d8c4]">
-                          <Truck className="h-3 w-3" /> Free Ship (Streak)
+                      {orderDiscountPct > 0 ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#561c24] px-2.5 py-0.5 text-[10px] font-semibold text-[#f5d99b]">
+                          <Sparkles className="h-3 w-3" /> {orderDiscountPct}% OFF (Spin)
                         </span>
-                      )}
+                      ) : isLegacyFreeShipOrder(order) ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#561c24] px-2.5 py-0.5 text-[10px] font-semibold text-[#E8d8c4]">
+                          <Truck className="h-3 w-3" /> Free Ship (Legacy)
+                        </span>
+                      ) : null}
                     </div>
                     <p className="text-xs text-[#6d2932]">
                       Submitted{' '}
@@ -598,8 +638,18 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                         Sent Quote Breakdown
                       </p>
                       <p className="mt-1 text-[#561c24]">
-                        Items: <strong>{formatPrice(order.quote.itemsPrice)}</strong> +
-                        Shipping:{' '}
+                        Items: <strong>{formatPrice(order.quote.itemsPrice)}</strong>
+                        {order.quote.discountPercent && order.quote.discountPercent > 0 ? (
+                          <>
+                            {' '}
+                            −{' '}
+                            <strong className="text-[#6d2932]">
+                              {formatPrice(order.quote.discountAmount ?? 0)} (Lucky Spin{' '}
+                              {order.quote.discountPercent}% OFF)
+                            </strong>
+                          </>
+                        ) : null}{' '}
+                        + Shipping:{' '}
                         {order.quote.freeShippingRewardApplied ? (
                           <strong>
                             {order.quote.waivedShippingFee ? (
@@ -607,7 +657,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                                 {formatPrice(order.quote.waivedShippingFee)}
                               </span>
                             ) : null}
-                            FREE (Streak Reward)
+                            FREE (Legacy Reward)
                           </strong>
                         ) : (
                           <strong>{formatPrice(order.quote.shippingFee)}</strong>
@@ -886,13 +936,28 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                         </p>
                       )}
 
+                      {quoteDiscountPercent > 0 && (
+                        <div className="flex items-center gap-2.5 rounded-2xl border border-[#d4b483]/60 bg-[#561c24] px-4 py-3 text-xs text-[#E8d8c4]">
+                          <Sparkles className="h-4 w-4 shrink-0 text-[#f5d99b]" />
+                          <span>
+                            <strong>Lucky Spin Reward Active:</strong> This customer won{' '}
+                            <strong className="text-[#f5d99b]">
+                              {quoteDiscountPercent}% OFF
+                            </strong>{' '}
+                            — automatically deducting{' '}
+                            <strong>{formatPrice(liveDiscountAmount)}</strong> from the
+                            items price.
+                          </span>
+                        </div>
+                      )}
+
                       {applyFreeShipReward && (
                         <div className="flex items-center gap-2.5 rounded-2xl border border-[#561c24]/30 bg-[#561c24] px-4 py-3 text-xs text-[#E8d8c4]">
                           <Truck className="h-4 w-4 shrink-0 text-[#c7b7a3]" />
                           <span>
-                            <strong>Streak Reward Active:</strong> This customer unlocked
-                            free shipping after completing {settings.streakTargetOrders}{' '}
-                            orders — shipping is automatically set to <strong>₹0</strong>.
+                            <strong>Legacy Free Shipping Reward:</strong> This order was
+                            placed under the previous streak reward — shipping is set to{' '}
+                            <strong>₹0</strong>.
                           </span>
                         </div>
                       )}
@@ -919,7 +984,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                         <FormField
                           label={
                             applyFreeShipReward
-                              ? 'Shipping Fee (Free — Streak)'
+                              ? 'Shipping Fee (Free — Legacy)'
                               : 'Shipping Fee (₹)'
                           }
                         >
@@ -943,11 +1008,21 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                           </div>
                         </FormField>
 
-                        <FormField label="Final Quoted Total">
+                        <FormField
+                          label={
+                            quoteDiscountPercent > 0
+                              ? `Final Total (after ${quoteDiscountPercent}% off)`
+                              : 'Final Quoted Total'
+                          }
+                        >
                           <div className="flex h-[46px] items-center justify-between rounded-xl border border-[#561c24]/40 bg-[#561c24] px-4 font-mono text-base font-bold text-[#E8d8c4]">
                             <span>{formatPrice(liveTotal)}</span>
                             <span className="text-[10px] font-normal text-[#c7b7a3]">
-                              {ADVANCE_PERCENT}% adv: {formatPrice(getPaymentBreakdown(liveTotal).advanceAmount)}
+                              {quoteDiscountPercent > 0
+                                ? `-${formatPrice(liveDiscountAmount)} • `
+                                : ''}
+                              {ADVANCE_PERCENT}% adv:{' '}
+                              {formatPrice(getPaymentBreakdown(liveTotal).advanceAmount)}
                             </span>
                           </div>
                         </FormField>

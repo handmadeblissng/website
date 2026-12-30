@@ -9,6 +9,13 @@ dist-ssr
 # Vercel
 .vercel
 
+# Firebase
+.firebase
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
+storage-debug*.log
+
 # Environment variables
 .env
 .env.local

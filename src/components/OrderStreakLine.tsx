@@ -1,56 +1,63 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Check, Flame, Gift, Truck } from 'lucide-react';
+import { Check, Flame, Gift, Sparkles } from 'lucide-react';
 import { UserOrderStreak } from '../utils/streak';
 
 interface OrderStreakLineProps {
   streak: UserOrderStreak;
   variant?: 'dark' | 'light';
   className?: string;
-}
-
-function formatOrdinal(n: number): string {
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
-  switch (n % 10) {
-    case 1:
-      return `${n}st`;
-    case 2:
-      return `${n}nd`;
-    case 3:
-      return `${n}rd`;
-    default:
-      return `${n}th`;
-  }
+  onOpenWheel?: () => void;
 }
 
 export const OrderStreakLine: React.FC<OrderStreakLineProps> = ({
   streak,
   variant = 'dark',
   className = '',
+  onOpenWheel,
 }) => {
   if (!streak.enabled) return null;
 
   const isDark = variant === 'dark';
-  const totalSteps = streak.target + 1; // e.g., 5 orders + 6th free shipping reward node
-  const filledSteps = streak.rewardUnlocked || streak.reservedOrderId
-    ? streak.target
-    : streak.cycleProgress;
+  const totalSteps = streak.target + 1; // e.g., 5 orders + Lucky Spin node
+  const hasRewardHighlight =
+    streak.canSpin || Boolean(streak.activeReward) || Boolean(streak.reservedOrderId);
+  const filledSteps = hasRewardHighlight ? streak.target : streak.cycleProgress;
   // Bar stretches from center of node 1 to center of node totalSteps
   const progressPercent =
     totalSteps > 1
-      ? Math.min(100, ((streak.rewardUnlocked || streak.reservedOrderId ? totalSteps - 1 : filledSteps) / (totalSteps - 1)) * 100)
+      ? Math.min(100, ((hasRewardHighlight ? totalSteps - 1 : filledSteps) / (totalSteps - 1)) * 100)
       : 100;
 
-  const rewardHighlighted = streak.rewardUnlocked || Boolean(streak.reservedOrderId);
+  const headingText = streak.reservedOrderId
+    ? streak.reservedDiscountPercent
+      ? `${streak.reservedDiscountPercent}% OFF Applied!`
+      : 'Reward Reserved!'
+    : streak.activeReward
+    ? `${streak.activeReward.discountPercent}% OFF Won!`
+    : streak.canSpin
+    ? 'Lucky Spin Unlocked!'
+    : `${streak.cycleProgress} of ${streak.target} Orders Completed`;
+
+  const badgeText = streak.reservedOrderId
+    ? 'Reserved'
+    : streak.activeReward
+    ? `${streak.activeReward.discountPercent}% OFF`
+    : streak.canSpin
+    ? 'Spin Ready'
+    : `${streak.cycleProgress}/${streak.target}`;
 
   const statusText = streak.reservedOrderId
-    ? `Free shipping is reserved on order ${streak.reservedOrderId} — shipping is on us!`
-    : streak.rewardUnlocked
-    ? `Unlocked! Your ${formatOrdinal(streak.target + 1)} order ships on us (saved if your next order is digital).`
+    ? streak.reservedDiscountPercent
+      ? `Your Lucky Spin ${streak.reservedDiscountPercent}% discount is reserved on order ${streak.reservedOrderId}.`
+      : `Your streak reward is reserved on order ${streak.reservedOrderId}.`
+    : streak.activeReward
+    ? `You won ${streak.activeReward.discountPercent}% OFF! It will automatically apply to your next order quote (any order type).`
+    : streak.canSpin
+    ? `You completed ${streak.target} orders! Spin the Luck Wheel now to reveal a random 5%–50% discount.`
     : streak.remainingForReward === 1
-    ? `1 more completed order to unlock free shipping on your next physical order!`
-    : `${streak.remainingForReward} more completed order${streak.remainingForReward === 1 ? '' : 's'} to unlock free shipping on your ${formatOrdinal(streak.target + 1)} order.`;
+    ? `1 more completed order to unlock a Lucky Spin (win 5%–50% OFF your next order)!`
+    : `${streak.remainingForReward} more completed order${streak.remainingForReward === 1 ? '' : 's'} to unlock a Lucky Spin (5%–50% OFF)!`;
 
   return (
     <div
@@ -64,16 +71,16 @@ export const OrderStreakLine: React.FC<OrderStreakLineProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <span
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-              rewardHighlighted
+              hasRewardHighlight
                 ? isDark
-                  ? 'bg-[#E8d8c4] text-[#561c24]'
-                  : 'bg-[#561c24] text-[#E8d8c4]'
+                  ? 'bg-[#f5d99b] text-[#3d1218]'
+                  : 'bg-[#561c24] text-[#f5d99b]'
                 : isDark
                 ? 'bg-[#561c24]/70 text-[#E8d8c4] border border-[#c7b7a3]/35'
                 : 'bg-[#E8d8c4] text-[#6d2932] border border-[#c7b7a3]'
             }`}
           >
-            {rewardHighlighted ? (
+            {hasRewardHighlight ? (
               <Gift className="h-4 w-4" />
             ) : (
               <Flame className="h-4 w-4" />
@@ -85,34 +92,26 @@ export const OrderStreakLine: React.FC<OrderStreakLineProps> = ({
                 isDark ? 'text-[#c7b7a3]' : 'text-[#6d2932]'
               }`}
             >
-              Order Streak Reward &bull; Any Order Type
+              Lucky Spin Streak &bull; 5%–50% OFF
             </p>
             <p className="font-display text-lg sm:text-xl font-semibold leading-tight">
-              {streak.reservedOrderId
-                ? 'Free Shipping Applied!'
-                : streak.rewardUnlocked
-                ? 'Free Shipping Unlocked!'
-                : `${streak.cycleProgress} of ${streak.target} Orders Completed`}
+              {headingText}
             </p>
           </div>
         </div>
 
         <span
           className={`shrink-0 rounded-full px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] ${
-            rewardHighlighted
+            hasRewardHighlight
               ? isDark
-                ? 'bg-[#E8d8c4] text-[#561c24]'
-                : 'bg-[#561c24] text-[#E8d8c4]'
+                ? 'bg-[#f5d99b] text-[#3d1218]'
+                : 'bg-[#561c24] text-[#f5d99b]'
               : isDark
               ? 'bg-[#561c24]/65 text-[#E8d8c4] border border-[#c7b7a3]/30'
               : 'bg-[#E8d8c4] text-[#561c24] border border-[#c7b7a3]'
           }`}
         >
-          {streak.reservedOrderId
-            ? 'Reserved'
-            : streak.rewardUnlocked
-            ? 'Ready to Use'
-            : `${streak.cycleProgress}/${streak.target}`}
+          {badgeText}
         </span>
       </div>
 
@@ -184,52 +183,74 @@ export const OrderStreakLine: React.FC<OrderStreakLineProps> = ({
             );
           })}
 
-          {/* Reward Node (6th Order — Free Shipping) */}
+          {/* Reward Node (Lucky Spin Wheel — 5% to 50% OFF) */}
           <div className="relative z-10 flex flex-col items-center gap-1.5">
-            <div
+            <button
+              type="button"
+              onClick={onOpenWheel}
+              disabled={!onOpenWheel}
               className={`flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
-                rewardHighlighted
+                hasRewardHighlight
                   ? isDark
-                    ? 'border-[#E8d8c4] bg-[#E8d8c4] text-[#561c24] shadow-md ring-4 ring-[#E8d8c4]/25'
-                    : 'border-[#561c24] bg-[#561c24] text-[#E8d8c4] shadow-md ring-4 ring-[#561c24]/20'
+                    ? 'border-[#f5d99b] bg-[#f5d99b] text-[#3d1218] shadow-md ring-4 ring-[#f5d99b]/30'
+                    : 'border-[#561c24] bg-[#561c24] text-[#f5d99b] shadow-md ring-4 ring-[#561c24]/20'
                   : isDark
-                  ? 'border-dashed border-[#c7b7a3]/75 bg-[#561c24] text-[#E8d8c4]'
+                  ? 'border-dashed border-[#f5d99b]/70 bg-[#561c24] text-[#f5d99b]'
                   : 'border-dashed border-[#6d2932]/65 bg-[#E8d8c4] text-[#561c24]'
-              }`}
-              title={`Order #${streak.target + 1}: Free Shipping`}
+              } ${onOpenWheel ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
+              title={`After ${streak.target} orders: Lucky Spin (5%–50% OFF)`}
             >
-              <Truck className="h-4 w-4" />
-            </div>
+              <Sparkles className="h-4 w-4" />
+            </button>
             <span
               className={`text-[9px] font-bold uppercase tracking-[0.05em] whitespace-nowrap ${
-                rewardHighlighted
+                hasRewardHighlight
                   ? isDark
-                    ? 'text-[#E8d8c4]'
+                    ? 'text-[#f5d99b]'
                     : 'text-[#561c24]'
                   : isDark
                   ? 'text-[#c7b7a3]'
                   : 'text-[#6d2932]'
               }`}
             >
-              Free Ship
+              Luck Spin
             </span>
           </div>
         </div>
       </div>
 
-      <p
-        className={`mt-3 text-xs leading-relaxed ${
-          isDark ? 'text-[#c7b7a3]' : 'text-[#6d2932]'
-        }`}
-      >
-        {statusText}
-        {streak.totalCompletedOrders > 0 && (
-          <span className={isDark ? ' text-[#E8d8c4]/90' : ' text-[#561c24]/90'}>
-            {' '}
-            (Total completed: {streak.totalCompletedOrders})
-          </span>
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+        <p
+          className={`flex-1 min-w-[200px] text-xs leading-relaxed ${
+            isDark ? 'text-[#c7b7a3]' : 'text-[#6d2932]'
+          }`}
+        >
+          {statusText}
+          {streak.totalCompletedOrders > 0 && (
+            <span className={isDark ? ' text-[#E8d8c4]/90' : ' text-[#561c24]/90'}>
+              {' '}
+              (Total completed: {streak.totalCompletedOrders})
+            </span>
+          )}
+        </p>
+
+        {onOpenWheel && (
+          <button
+            type="button"
+            onClick={onOpenWheel}
+            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] transition ${
+              streak.canSpin
+                ? 'bg-[#f5d99b] text-[#3d1218] shadow-md hover:bg-[#f3e8d8] wax-seal-pulse'
+                : isDark
+                ? 'border border-[#c7b7a3]/40 bg-[#561c24]/60 text-[#E8d8c4] hover:border-[#f5d99b] hover:text-[#f5d99b]'
+                : 'border border-[#561c24]/40 bg-[#E8d8c4] text-[#561c24] hover:bg-[#561c24] hover:text-[#E8d8c4]'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {streak.canSpin ? 'Spin Now' : 'Preview Wheel'}
+          </button>
         )}
-      </p>
+      </div>
     </div>
   );
 };

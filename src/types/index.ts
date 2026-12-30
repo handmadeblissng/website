@@ -129,14 +129,28 @@ export interface OrderItem {
   customDescription: string;
 }
 
+export interface SpinReward {
+  id: string;
+  userId: string;
+  discountPercent: number;
+  wonAt: string;
+  status: 'available' | 'reserved' | 'redeemed';
+  orderId?: string;
+}
+
 export interface OrderQuote {
   itemsPrice: number;
   shippingFee: number;
+  discountPercent?: number;
+  discountAmount?: number;
+  spinRewardId?: string;
   total: number;
   adminNote: string;
   estimatedDelivery: string;
   quotedAt: string;
+  /** @deprecated Legacy free shipping reward (kept for old orders). */
   freeShippingRewardApplied?: boolean;
+  /** @deprecated Legacy waived shipping fee (kept for old orders). */
   waivedShippingFee?: number;
 }
 
@@ -245,6 +259,10 @@ export interface Order {
   confirmedAt?: string;
   estimatedDelivery: string;
   review?: OrderReview;
+  spinRewardId?: string;
+  discountPercent?: number;
+  discountAmount?: number;
+  /** @deprecated Legacy free shipping reward (kept for old orders). */
   freeShippingRewardApplied?: boolean;
   isSample?: boolean;
 }

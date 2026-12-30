@@ -29,6 +29,7 @@ import { Order, OrderStatus, PaymentMethod } from '../types';
 import { formatPrice } from '../data/products';
 import { ProductArtwork } from '../components/ProductArtwork';
 import { OrderStreakLine } from '../components/OrderStreakLine';
+import { LuckySpinWheelModal } from '../components/LuckySpinWheelModal';
 import { OrderReviewEnvelopeCard } from '../components/OrderReviewEnvelopeCard';
 import { ReviewEnvelopeModal } from '../components/ReviewEnvelopeModal';
 import { FormField, inputBaseClasses } from '../components/ui/FormField';
@@ -97,6 +98,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ initialTab }) => {
     quotedOrdersCount,
     unreviewedDeliveredCount,
     userStreak,
+    spinLuckyWheel,
     userUnreadChatCount,
     openUserChat,
     confirmQuotedOrder,
@@ -113,6 +115,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ initialTab }) => {
   const [tab, setTab] = useState<'profile' | 'placed' | 'completed'>(initialTab);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [reviewOrderId, setReviewOrderId] = useState<string | null>(null);
+  const [spinModalOpen, setSpinModalOpen] = useState(false);
 
   // Confirm / Decline / Balance Payment inline dialog state
   const [quoteAction, setQuoteAction] = useState<{
@@ -688,8 +691,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ initialTab }) => {
                   Studio Quote Breakdown
                 </p>
                 <p className="text-[#561c24]">
-                  Order Price: <strong>{formatPrice(order.quote.itemsPrice)}</strong> +
-                  Shipping:{' '}
+                  Order Price: <strong>{formatPrice(order.quote.itemsPrice)}</strong>
+                  {order.quote.discountPercent && order.quote.discountPercent > 0 ? (
+                    <>
+                      {' '}
+                      −{' '}
+                      <strong className="inline-flex items-center gap-1 text-[#6d2932]">
+                        {formatPrice(order.quote.discountAmount ?? 0)} (Lucky Spin{' '}
+                        {order.quote.discountPercent}% OFF)
+                      </strong>
+                    </>
+                  ) : null}{' '}
+                  + Shipping:{' '}
                   {order.quote.freeShippingRewardApplied ? (
                     <strong className="inline-flex items-center gap-1 text-[#561c24]">
                       {order.quote.waivedShippingFee ? (
@@ -697,7 +710,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ initialTab }) => {
                           {formatPrice(order.quote.waivedShippingFee)}
                         </span>
                       ) : null}
-                      FREE (Streak Reward)
+                      FREE (Legacy Reward)
                     </strong>
                   ) : (
                     <strong>{formatPrice(order.quote.shippingFee)}</strong>
@@ -1133,11 +1146,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ initialTab }) => {
                       <span>Items Price</span>
                       <span>{formatPrice(order.quote.itemsPrice)}</span>
                     </div>
+                    {order.quote.discountPercent && order.quote.discountPercent > 0 ? (
+                      <div className="flex justify-between font-semibold text-[#6d2932]">
+                        <span>Lucky Spin ({order.quote.discountPercent}% OFF)</span>
+                        <span>−{formatPrice(order.quote.discountAmount ?? 0)}</span>
+                      </div>
+                    ) : null}
                     <div className="flex justify-between">
                       <span>Shipping</span>
                       <span>
                         {order.quote.freeShippingRewardApplied
-                          ? 'FREE (Streak Reward)'
+                          ? 'FREE (Legacy Reward)'
                           : order.quote.shippingFee === 0
                           ? 'Free'
                           : formatPrice(order.quote.shippingFee)}
@@ -1301,8 +1320,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ initialTab }) => {
             ))}
           </div>
 
-          {/* Order Streak Line */}
-          <OrderStreakLine streak={userStreak} variant="dark" className="mt-5 max-w-2xl" />
+          {/* Lucky Spin Order Streak Line */}
+          <OrderStreakLine
+            streak={userStreak}
+            variant="dark"
+            className="mt-5 max-w-2xl"
+            onOpenWheel={() => setSpinModalOpen(true)}
+          />
 
           {/* Tabs */}
           <div className="mt-7 sm:mt-8 -mx-4 px-4 sm:mx-0 sm:px-0 flex flex-nowrap sm:flex-wrap gap-2 sm:gap-2.5 overflow-x-auto sm:overflow-visible no-scrollbar pb-1">
@@ -1552,6 +1576,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ initialTab }) => {
           </div>
         )}
       </section>
+
+      {/* Lucky Spin Discount Wheel Modal */}
+      <LuckySpinWheelModal
+        open={spinModalOpen}
+        onClose={() => setSpinModalOpen(false)}
+        canSpin={userStreak.canSpin}
+        remainingForReward={userStreak.remainingForReward}
+        targetOrders={userStreak.target}
+        activeReward={userStreak.activeReward}
+        onSpinWin={spinLuckyWheel}
+      />
 
       {/* Cute Floral Envelope Review Modal */}
       <ReviewEnvelopeModal

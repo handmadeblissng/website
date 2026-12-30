@@ -16,6 +16,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { FormField, inputBaseClasses } from '../components/ui/FormField';
 import { ProductArtwork } from '../components/ProductArtwork';
+import { LuckySpinWheelModal } from '../components/LuckySpinWheelModal';
 import {
   FieldErrors,
   validateEmail,
@@ -31,11 +32,13 @@ export const CheckoutPage: React.FC = () => {
     hasPhysicalItems,
     currentUser,
     userStreak,
+    spinLuckyWheel,
     navigate,
     openAuthModal,
     updateItemDescription,
     submitOrderRequest,
   } = useStore();
+  const [spinModalOpen, setSpinModalOpen] = useState(false);
 
   const [contactEmail, setContactEmail] = useState(currentUser?.email ?? '');
   const [fullName, setFullName] = useState(
@@ -603,17 +606,33 @@ export const CheckoutPage: React.FC = () => {
                   </span>
                 </div>
                 {userStreak.enabled && (
-                  <div className="flex justify-between gap-2 text-[#c7b7a3]">
-                    <span>Shipping Streak</span>
-                    <span className="text-[#E8d8c4] text-right font-medium">
-                      {userStreak.rewardUnlocked && hasPhysicalItems
-                        ? `FREE (Order #${userStreak.target + 1} Reward!)`
-                        : userStreak.rewardUnlocked && !hasPhysicalItems
-                        ? 'Free ship saved for physical'
-                        : userStreak.reservedOrderId
-                        ? `Reserved (${userStreak.reservedOrderId})`
-                        : `${userStreak.cycleProgress}/${userStreak.target} completed`}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 text-[#c7b7a3]">
+                    <span>Lucky Spin Reward</span>
+                    {userStreak.activeReward ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#f5d99b] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#3d1218]">
+                        <Sparkles className="h-3 w-3" />
+                        {userStreak.activeReward.discountPercent}% OFF Applied
+                      </span>
+                    ) : userStreak.canSpin ? (
+                      <button
+                        type="button"
+                        onClick={() => setSpinModalOpen(true)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#f5d99b] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#3d1218] transition hover:bg-[#f3e8d8] wax-seal-pulse"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        Spin (5%–50% OFF)
+                      </button>
+                    ) : userStreak.reservedOrderId ? (
+                      <span className="text-[#E8d8c4] text-right font-medium">
+                        {userStreak.reservedDiscountPercent
+                          ? `${userStreak.reservedDiscountPercent}% OFF reserved (${userStreak.reservedOrderId})`
+                          : `Reserved (${userStreak.reservedOrderId})`}
+                      </span>
+                    ) : (
+                      <span className="text-[#E8d8c4] text-right font-medium">
+                        {userStreak.cycleProgress}/{userStreak.target} completed
+                      </span>
+                    )}
                   </div>
                 )}
                 <div className="flex justify-between text-[#c7b7a3]">
@@ -644,6 +663,16 @@ export const CheckoutPage: React.FC = () => {
           </aside>
         </form>
       </div>
+
+      <LuckySpinWheelModal
+        open={spinModalOpen}
+        onClose={() => setSpinModalOpen(false)}
+        canSpin={userStreak.canSpin}
+        remainingForReward={userStreak.remainingForReward}
+        targetOrders={userStreak.target}
+        activeReward={userStreak.activeReward}
+        onSpinWin={spinLuckyWheel}
+      />
     </div>
   );
 };

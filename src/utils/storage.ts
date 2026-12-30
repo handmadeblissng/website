@@ -5,6 +5,7 @@ import {
   ChatTypingState,
   Order,
   Product,
+  SpinReward,
   StudioSettings,
   User,
 } from '../types';
@@ -21,6 +22,7 @@ export const STORAGE_KEYS = {
   chatMessages: 'hb_chat_messages_v1',
   chatMeta: 'hb_chat_meta_v1',
   chatTyping: 'hb_chat_typing_v1',
+  spinRewards: 'hb_spin_rewards_v1',
 };
 const KEYS = STORAGE_KEYS;
 
@@ -145,4 +147,12 @@ export function loadChatTyping(): ChatTypingState {
 
 export function saveChatTyping(typing: ChatTypingState): void {
   safeWrite(KEYS.chatTyping, typing);
+}
+
+export function loadSpinRewards(): SpinReward[] {
+  return safeRead<SpinReward[]>(KEYS.spinRewards, []);
+}
+
+export function saveSpinRewards(rewards: SpinReward[]): void {
+  safeWrite(KEYS.spinRewards, rewards);
 }

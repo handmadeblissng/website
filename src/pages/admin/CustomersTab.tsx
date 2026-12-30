@@ -9,7 +9,7 @@ import {
   Phone,
   Search,
   ShoppingBag,
-  Truck,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -23,7 +23,7 @@ interface CustomersTabProps {
 }
 
 export const CustomersTab: React.FC<CustomersTabProps> = ({ onJumpToOrder }) => {
-  const { users, allOrders, settings, openAdminChat } = useStore();
+  const { users, allOrders, settings, spinRewards, openAdminChat } = useStore();
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -46,6 +46,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({ onJumpToOrder }) => 
         ).length;
         const streak = getUserOrderStreak(allOrders, u.id, settings, {
           email: u.email,
+          spinRewards,
         });
         return { user: u, orders, totalSpent, activeCount, streak };
       })
@@ -59,7 +60,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({ onJumpToOrder }) => 
         );
       })
       .sort((a, b) => b.totalSpent - a.totalSpent || b.orders.length - a.orders.length);
-  }, [users, allOrders, settings, search]);
+  }, [users, allOrders, settings, spinRewards, search]);
 
   return (
     <div className="space-y-6">
@@ -129,15 +130,27 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({ onJumpToOrder }) => 
                         {streak.enabled && (
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-[0.08em] ${
-                              streak.rewardUnlocked || streak.reservedOrderId
-                                ? 'bg-[#561c24] text-[#E8d8c4]'
+                              streak.canSpin || streak.activeReward || streak.reservedOrderId
+                                ? 'bg-[#561c24] text-[#f5d99b]'
                                 : 'bg-[#6d2932]/12 text-[#561c24]'
                             }`}
                           >
-                            {streak.rewardUnlocked || streak.reservedOrderId ? (
+                            {streak.reservedOrderId ? (
                               <>
-                                <Truck className="h-2.5 w-2.5" />
-                                {streak.reservedOrderId ? 'Free Ship Reserved' : 'Free Ship Ready'}
+                                <Sparkles className="h-2.5 w-2.5" />
+                                {streak.reservedDiscountPercent
+                                  ? `${streak.reservedDiscountPercent}% OFF Reserved`
+                                  : 'Reward Reserved'}
+                              </>
+                            ) : streak.activeReward ? (
+                              <>
+                                <Sparkles className="h-2.5 w-2.5" />
+                                {streak.activeReward.discountPercent}% OFF Ready
+                              </>
+                            ) : streak.canSpin ? (
+                              <>
+                                <Sparkles className="h-2.5 w-2.5" />
+                                Spin Ready!
                               </>
                             ) : (
                               <>

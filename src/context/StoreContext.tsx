@@ -14,6 +14,7 @@ import {
   OrderStatus,
   PaymentMethod,
   Product,
+  SpinReward,
   StudioSettings,
   User,
   ViewRoute,
@@ -21,7 +22,11 @@ import {
 import { PRODUCTS } from '../data/products';
 import { buildSampleChatMessages, buildSampleOrders, buildSampleUsers } from '../data/sampleData';
 import { getPaymentBreakdown } from '../utils/payment';
-import { getUserOrderStreak, UserOrderStreak } from '../utils/streak';
+import {
+  calculateDiscountAmount,
+  getUserOrderStreak,
+  UserOrderStreak,
+} from '../utils/streak';
 import {
   DEFAULT_STUDIO_SETTINGS,
   STORAGE_KEYS,
@@ -35,6 +40,7 @@ import {
   loadProducts,
   loadSessionUserId,
   loadSettings,
+  loadSpinRewards,
   loadUsers,
   saveAdminSession,
   saveCart,
@@ -45,6 +51,7 @@ import {
   saveProducts,
   saveSessionUserId,
   saveSettings,
+  saveSpinRewards,
   saveUsers,
 } from '../utils/storage';
 
@@ -85,6 +92,9 @@ export interface AdminQuotePayload {
   shippingFee: number;
   adminNote: string;
   estimatedDelivery: string;
+  discountPercent?: number;
+  discountAmount?: number;
+  spinRewardId?: string;
   freeShippingRewardApplied?: boolean;
   waivedShippingFee?: number;
 }
@@ -169,6 +179,8 @@ interface StoreContextValue {
   quotedOrdersCount: number;
   unreviewedDeliveredCount: number;
   userStreak: UserOrderStreak;
+  spinRewards: SpinReward[];
+  spinLuckyWheel: (discountPercent: number) => SpinReward | null;
   submitOrderRequest: (payload: SubmitOrderRequestPayload) => Order | null;
   quoteOrder: (orderId: string, payload: AdminQuotePayload) => void;
   rejectOrder: (orderId: string, reason: string) => void;
@@ -235,6 +247,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     loadChatMeta()
   );
   const [chatTyping, setChatTyping] = useState<ChatTypingState>(() => loadChatTyping());
+  const [spinRewards, setSpinRewards] = useState<SpinReward[]>(() => loadSpinRewards());
 
   const [cartOpen, setCartOpen] = useState(false);
   const [userChatOpen, setUserChatOpen] = useState(false);
@@ -260,6 +273,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => saveChatMessages(chatMessages), [chatMessages]);
   useEffect(() => saveChatMeta(chatMeta), [chatMeta]);
   useEffect(() => saveChatTyping(chatTyping), [chatTyping]);
+  useEffect(() => saveSpinRewards(spinRewards), [spinRewards]);
 
   // Real-time cross-tab sync so User in one tab & Admin in another tab chat live
   useEffect(() => {
@@ -274,6 +288,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setOrders(loadOrders());
       } else if (e.key === STORAGE_KEYS.users) {
         setUsers(loadUsers());
+      } else if (e.key === STORAGE_KEYS.spinRewards) {
+        setSpinRewards(loadSpinRewards());
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -610,8 +626,40 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     () =>
       getUserOrderStreak(orders, currentUser?.id, settings ?? DEFAULT_STUDIO_SETTINGS, {
         email: currentUser?.email,
+        spinRewards,
       }),
-    [orders, currentUser?.id, currentUser?.email, settings]
+    [orders, currentUser?.id, currentUser?.email, settings, spinRewards]
+  );
+
+  // Record a won discount from the Lucky Spin Wheel (5% to 50% OFF)
+  const spinLuckyWheel = useCallback(
+    (discountPercent: number): SpinReward | null => {
+      if (!currentUser) return null;
+      const currentStreak = getUserOrderStreak(
+        orders,
+        currentUser.id,
+        settings ?? DEFAULT_STUDIO_SETTINGS,
+        { email: currentUser.email, spinRewards }
+      );
+      if (!currentStreak.canSpin) return null;
+
+      const safePct = Math.max(5, Math.min(50, Math.round(discountPercent)));
+      const newReward: SpinReward = {
+        id: `spin_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        userId: currentUser.id,
+        discountPercent: safePct,
+        wonAt: new Date().toISOString(),
+        status: 'available',
+      };
+      setSpinRewards((prev) => [newReward, ...prev]);
+      pushToast({
+        title: `You won ${safePct}% OFF! 🎉`,
+        description: `Your Lucky Spin discount is saved and will apply automatically on your next order quote.`,
+        variant: 'success',
+      });
+      return newReward;
+    },
+    [currentUser, orders, pushToast, settings, spinRewards]
   );
 
   // Step 1: Customer submits custom order request (no price, no payment yet)
@@ -625,9 +673,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         orders,
         currentUser.id,
         settings ?? DEFAULT_STUDIO_SETTINGS,
-        { email: currentUser.email }
+        { email: currentUser.email, spinRewards }
       );
-      const applyFreeShipping = physical && currentStreak.rewardUnlocked;
+      const activeSpinReward = currentStreak.activeReward;
 
       const newOrder: Order = {
         id: orderId,
@@ -653,10 +701,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         contactPhone: payload.contactPhone.trim(),
         shippingAddress: payload.shippingAddress,
         estimatedDelivery: 'Awaiting studio quote',
-        freeShippingRewardApplied: applyFreeShipping || undefined,
+        spinRewardId: activeSpinReward?.id,
+        discountPercent: activeSpinReward?.discountPercent,
       };
 
       setOrders((prev) => [newOrder, ...prev]);
+
+      if (activeSpinReward) {
+        setSpinRewards((prev) =>
+          prev.map((r) =>
+            r.id === activeSpinReward.id
+              ? { ...r, status: 'reserved', orderId }
+              : r
+          )
+        );
+      }
 
       if (payload.shippingAddress) {
         setUsers((prev) =>
@@ -668,18 +727,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       setCart([]);
       pushToast({
-        title: applyFreeShipping
-          ? `Request ${orderId} submitted with Free Shipping!`
+        title: activeSpinReward
+          ? `Request ${orderId} submitted with ${activeSpinReward.discountPercent}% OFF!`
           : `Request ${orderId} submitted`,
-        description: applyFreeShipping
-          ? `Your order #${currentStreak.target + 1} streak reward is reserved — ₹0 shipping on your quote.`
+        description: activeSpinReward
+          ? `Your Lucky Spin discount (${activeSpinReward.discountPercent}% off items) is reserved for your quote.`
           : 'Our studio will review your description and send a price quote.',
         variant: 'success',
       });
       navigate({ name: 'order-success', orderId }, true);
       return newOrder;
     },
-    [cart, currentUser, navigate, orders, pushToast, settings]
+    [cart, currentUser, navigate, orders, pushToast, settings, spinRewards]
   );
 
   // Step 2a: Admin accepts request and sets custom price quote
@@ -690,11 +749,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         payload.freeShippingRewardApplied ?? target?.freeShippingRewardApplied
       );
       const effectiveShippingFee = rewardApplied ? 0 : payload.shippingFee;
-      const total = payload.itemsPrice + effectiveShippingFee;
+
+      const discountPercent =
+        payload.discountPercent ?? target?.discountPercent ?? target?.quote?.discountPercent ?? 0;
+      const safeDiscountPercent =
+        discountPercent > 0 ? Math.min(50, Math.round(discountPercent)) : 0;
+      const discountAmount =
+        safeDiscountPercent > 0
+          ? payload.discountAmount ?? calculateDiscountAmount(payload.itemsPrice, safeDiscountPercent)
+          : 0;
+      const spinRewardId = payload.spinRewardId ?? target?.spinRewardId ?? target?.quote?.spinRewardId;
+      const discountedItemsPrice = Math.max(0, payload.itemsPrice - discountAmount);
+      const total = discountedItemsPrice + effectiveShippingFee;
       const now = new Date().toISOString();
       const quote: OrderQuote = {
         itemsPrice: payload.itemsPrice,
         shippingFee: effectiveShippingFee,
+        discountPercent: safeDiscountPercent > 0 ? safeDiscountPercent : undefined,
+        discountAmount: discountAmount > 0 ? discountAmount : undefined,
+        spinRewardId: safeDiscountPercent > 0 ? spinRewardId : undefined,
         total,
         adminNote: payload.adminNote.trim(),
         estimatedDelivery: payload.estimatedDelivery.trim(),
@@ -711,6 +784,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 ...o,
                 status: 'Quoted',
                 quote,
+                spinRewardId: quote.spinRewardId ?? o.spinRewardId,
+                discountPercent: quote.discountPercent,
+                discountAmount: quote.discountAmount,
                 freeShippingRewardApplied: rewardApplied || undefined,
                 rejectionReason: undefined,
                 estimatedDelivery: quote.estimatedDelivery || o.estimatedDelivery,
@@ -719,12 +795,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             : o
         )
       );
+      if (spinRewardId && safeDiscountPercent > 0) {
+        setSpinRewards((prev) =>
+          prev.map((r) =>
+            r.id === spinRewardId ? { ...r, status: 'reserved', orderId } : r
+          )
+        );
+      }
       const { advanceAmount } = getPaymentBreakdown(total);
       pushToast({
         title: `Quote sent for ${orderId}`,
-        description: rewardApplied
-          ? `Free shipping reward applied! Waiting for 50% advance (₹${advanceAmount.toLocaleString('en-IN')}) of ₹${total.toLocaleString('en-IN')}.`
-          : `Waiting for customer to pay 50% advance (₹${advanceAmount.toLocaleString('en-IN')}) of ₹${total.toLocaleString('en-IN')}.`,
+        description:
+          safeDiscountPercent > 0
+            ? `${safeDiscountPercent}% Lucky Spin discount (-₹${discountAmount.toLocaleString('en-IN')}) applied! Waiting for 50% advance (₹${advanceAmount.toLocaleString('en-IN')}).`
+            : rewardApplied
+            ? `Free shipping reward applied! Waiting for 50% advance (₹${advanceAmount.toLocaleString('en-IN')}) of ₹${total.toLocaleString('en-IN')}.`
+            : `Waiting for customer to pay 50% advance (₹${advanceAmount.toLocaleString('en-IN')}) of ₹${total.toLocaleString('en-IN')}.`,
         variant: 'success',
       });
     },
@@ -746,6 +832,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 estimatedDelivery: 'Request declined by studio',
               }
             : o
+        )
+      );
+      // Release any reserved Lucky Spin discount back to the customer
+      setSpinRewards((prev) =>
+        prev.map((r) =>
+          r.orderId === orderId && r.status === 'reserved'
+            ? { ...r, status: 'available', orderId: undefined }
+            : r
         )
       );
       pushToast({
@@ -838,6 +932,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             : o
         )
       );
+      // Release any reserved Lucky Spin discount back to the customer
+      setSpinRewards((prev) =>
+        prev.map((r) =>
+          r.orderId === orderId && r.status === 'reserved'
+            ? { ...r, status: 'available', orderId: undefined }
+            : r
+        )
+      );
       pushToast({
         title: `Quote declined for ${orderId}`,
         description: 'No payment was charged. You can submit a new request anytime.',
@@ -881,6 +983,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             : o
         )
       );
+      if (status === 'Delivered' || status === 'Completed') {
+        setSpinRewards((prev) =>
+          prev.map((r) => (r.orderId === orderId ? { ...r, status: 'redeemed' } : r))
+        );
+      } else if (status === 'Rejected' || status === 'Declined') {
+        setSpinRewards((prev) =>
+          prev.map((r) =>
+            r.orderId === orderId && r.status === 'reserved'
+              ? { ...r, status: 'available', orderId: undefined }
+              : r
+          )
+        );
+      }
       pushToast({
         title: `Order ${orderId} updated`,
         description: `Status updated to ${status}.`,
@@ -1006,6 +1121,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteOrder = useCallback(
     (orderId: string) => {
       setOrders((prev) => prev.filter((o) => o.id !== orderId));
+      setSpinRewards((prev) =>
+        prev.map((r) =>
+          r.orderId === orderId && r.status === 'reserved'
+            ? { ...r, status: 'available', orderId: undefined }
+            : r
+        )
+      );
       pushToast({
         title: `Order ${orderId} deleted`,
         description: 'The order record has been removed.',
@@ -1049,6 +1171,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setOrders((prev) => prev.filter((o) => !o.isSample));
     setUsers((prev) => prev.filter((u) => !u.id.startsWith('sample_user_')));
     setChatMessages((prev) => prev.filter((m) => !m.isSample));
+    setSpinRewards((prev) => prev.filter((r) => !r.userId.startsWith('sample_user_')));
     pushToast({
       title: 'Sample data cleared',
       description: 'All demo orders, sample customers, and demo chats were removed.',
@@ -1254,6 +1377,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     quotedOrdersCount,
     unreviewedDeliveredCount,
     userStreak,
+    spinRewards,
+    spinLuckyWheel,
     submitOrderRequest,
     quoteOrder,
     rejectOrder,
