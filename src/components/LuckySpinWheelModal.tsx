@@ -320,7 +320,16 @@ export const LuckySpinWheelModal: React.FC<LuckySpinWheelModalProps> = ({
                       : 'bg-[#3d1218] text-[#c7b7a3]/75 cursor-default'
                   }`}
                 >
-                  {isSpinning ? '...' : canSpin ? 'SPIN' : '5-50%'}
+                  {isSpinning ? (
+                    '...'
+                  ) : canSpin ? (
+                    'SPIN'
+                  ) : (
+                    <span className="flex flex-col items-center justify-center leading-tight">
+                      <span className="text-[8px] sm:text-[9px] tracking-[0.14em]">Upto</span>
+                      <span className="text-[12px] sm:text-[13px] tracking-[0.06em]">50%</span>
+                    </span>
+                  )}
                 </button>
 
                 {/* Confetti Celebration Burst */}
