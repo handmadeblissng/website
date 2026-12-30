@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240" role="img" aria-label="Handmade Bliss Logo - Cream &amp; Wine">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&amp;family=Cormorant+Garamond:ital,wght@0,500;1,500&amp;family=Plus+Jakarta+Sans:wght@500&amp;display=swap');
+    </style>
+  </defs>
+
+  <!-- Soft cream background -->
+  <rect width="640" height="240" rx="16" fill="#E8d8c4" />
+  <!-- Delicate inset frame -->
+  <rect x="14" y="14" width="612" height="212" rx="10" fill="none" stroke="#561c24" stroke-width="0.9" stroke-opacity="0.3" />
+
+  <!-- Centered Emblem -->
+  <g transform="translate(288, 30)">
+    <circle cx="32" cy="32" r="29" fill="#561c24" fill-opacity="0.06" stroke="#561c24" stroke-width="1.05" stroke-opacity="0.8" />
+    <circle cx="32" cy="32" r="25.2" fill="none" stroke="#6d2932" stroke-width="0.55" stroke-opacity="0.45" />
+    <path d="M32 10.6 L32.85 12.7 L34.95 13.55 L32.85 14.4 L32 16.5 L31.15 14.4 L29.05 13.55 L31.15 12.7 Z" fill="#561c24" />
+    <path d="M32 48.8 L33.1 50.45 L32 52.1 L30.9 50.45 Z" fill="#6d2932" />
+    <g fill="#561c24">
+      <rect x="17.8" y="20" width="2.6" height="24" rx="0.2" />
+      <rect x="15.8" y="20" width="6.6" height="1.05" rx="0.2" />
+      <rect x="15.8" y="42.95" width="6.6" height="1.05" rx="0.2" />
+      <rect x="20.4" y="31.35" width="9.8" height="1.1" />
+      <rect x="29.6" y="20" width="2.6" height="24" rx="0.2" />
+      <rect x="27.6" y="20" width="9.6" height="1.05" rx="0.2" />
+      <rect x="27.6" y="42.95" width="10.4" height="1.05" rx="0.2" />
+      <path
+        fill-rule="evenodd"
+        d="M32.2 20 L38.2 20 C42.8 20 45.1 22.3 45.1 25.6 C45.1 28.5 43.3 30.6 40.3 31.35 C44.2 31.9 46.8 34.25 46.8 37.8 C46.8 41.55 43.8 44 38.6 44 L32.2 44 Z M32.2 21.1 L32.2 31.2 L37.3 31.2 C40.5 31.2 42.3 29.15 42.3 25.95 C42.3 22.85 40.6 21.1 37.3 21.1 Z M32.2 32.3 L32.2 42.9 L38.1 42.9 C41.6 42.9 43.8 41.15 43.8 37.7 C43.8 34.15 41.5 32.3 37.8 32.3 Z"
+      />
+    </g>
+  </g>
+
+  <!-- Primary Wordmark -->
+  <text
+    x="320"
+    y="156"
+    text-anchor="middle"
+    fill="#561c24"
+    font-family="'Cinzel', 'Playfair Display', Georgia, serif"
+    font-size="40"
+    font-weight="600"
+    letter-spacing="8"
+  >
+    HANDMADE BLISS
+  </text>
+
+  <!-- Ornamental Divider + Tagline -->
+  <line x1="92" y1="186" x2="132" y2="186" stroke="#6d2932" stroke-width="0.9" stroke-opacity="0.55" />
+  <text
+    x="320"
+    y="190"
+    text-anchor="middle"
+    fill="#6d2932"
+    font-family="'Plus Jakarta Sans', system-ui, sans-serif"
+    font-size="10.5"
+    font-weight="500"
+    letter-spacing="2.2"
+  >
+    OUR SERVICE IS ALL THAT YOU NEED
+  </text>
+  <line x1="508" y1="186" x2="548" y2="186" stroke="#6d2932" stroke-width="0.9" stroke-opacity="0.55" />
+</svg>

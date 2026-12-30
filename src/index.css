@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+@theme {
+  --color-wine: #561c24;
+  --color-wine-deep: #3d1218;
+  --color-burgundy: #6d2932;
+  --color-burgundy-light: #843741;
+  --color-taupe: #c7b7a3;
+  --color-taupe-soft: #d6c8b6;
+  --color-taupe-dark: #a89680;
+  --color-cream: #E8d8c4;
+  --color-cream-light: #f3e8d8;
+  --color-cream-muted: #dfd0bc;
+
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-logo: "Cinzel", "Playfair Display", Georgia, serif;
+  --font-script: "Pinyon Script", "Cormorant Garamond", cursive;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #E8d8c4;
+    color: #561c24;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: #E8d8c4;
+    color: #561c24;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Custom refined scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #E8d8c4;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #6d2932;
+    border-radius: 9999px;
+    border: 2px solid #E8d8c4;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #561c24;
+  }
+}
+
+/* Tactile artisan linen grain overlay (pure CSS SVG data URI) */
+.linen-texture {
+  position: relative;
+}
+.linen-texture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+.linen-texture-dark::before {
+  mix-blend-mode: screen;
+  opacity: 0.045;
+}
+
+/* Crisp blueprint grid for Digital Products */
+.digital-grid {
+  background-image:
+    linear-gradient(to right, rgba(232, 216, 196, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(232, 216, 196, 0.09) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.digital-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(86, 28, 36, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(86, 28, 36, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Liquid resin glossy shimmer sweep */
+@keyframes resinShimmer {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+.resin-shine {
+  position: relative;
+  overflow: hidden;
+}
+.resin-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(232, 216, 196, 0.34) 45%,
+    rgba(255, 250, 240, 0.48) 52%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-22deg);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.resin-shine:hover::after {
+  animation: resinShimmer 1.15s ease-out forwards;
+}
+
+/* Slow ambient float */
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(1.8deg); }
+}
+.animate-float-slow {
+  animation: gentleFloat 6s ease-in-out infinite;
+}
+
+@keyframes gentleDrift {
+  0%, 100% { transform: translateY(0px) translateX(0px); }
+  50% { transform: translateY(-8px) translateX(5px); }
+}
+.animate-drift {
+  animation: gentleDrift 7.5s ease-in-out infinite;
+}
+
+/* Stitch dash animation */
+@keyframes stitchDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+.animate-stitch:hover {
+  animation: stitchDash 1.2s linear infinite;
+}
+
+/* Editorial underline link */
+.editorial-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.editorial-link::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.editorial-link:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Soft ruled stationery lines for the floral review letter */
+.letter-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 29px,
+    rgba(199, 183, 163, 0.45) 29px,
+    rgba(199, 183, 163, 0.45) 30px
+  );
+  line-height: 30px;
+}
+
+/* Gentle envelope wax-seal pulse */
+@keyframes sealPulse {
+  0%, 100% {
+    box-shadow: 0 6px 18px rgba(86, 28, 36, 0.34), 0 0 0 0 rgba(181, 95, 110, 0.38);
+  }
+  50% {
+    box-shadow: 0 8px 22px rgba(86, 28, 36, 0.4), 0 0 0 9px rgba(181, 95, 110, 0);
+  }
+}
+.wax-seal-pulse {
+  animation: sealPulse 2.6s ease-in-out infinite;
+}
+
+/* Subtle artisan doodle wallpaper for WhatsApp-style chat */
+.chat-wallpaper {
+  background-color: #ebe0d1;
+  background-image:
+    radial-gradient(circle at 20px 20px, rgba(109, 41, 50, 0.055) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 60px 60px, rgba(86, 28, 36, 0.045) 1.5px, transparent 1.5px),
+    url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%236d2932' stroke-opacity='0.075' stroke-width='1.1'%3E%3Cpath d='M22 26c0-5 8-5 8 0 0 4-4 6-4 8 0-2-4-4-4-8z'/%3E%3Ccircle cx='88' cy='28' r='6'/%3E%3Ccircle cx='88' cy='28' r='2'/%3E%3Cpath d='M56 62l4 4-4 4-4-4z'/%3E%3Cpath d='M18 90c4-6 12-6 16 0-4 6-12 6-16 0z'/%3E%3Cpath d='M84 88l8-4v12l-8-4z'/%3E%3Cpath d='M48 22h10M53 17v10'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 80px 80px, 80px 80px, 120px 120px;
+}
+
+/* Smooth WhatsApp typing dots */
+@keyframes typingBounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+.typing-dot {
+  animation: typingBounce 1.25s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.typing-dot:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+/* Refined thin scrollbar inside chat panes */
+.chat-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.chat-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: rgba(109, 41, 50, 0.28);
+  border-radius: 9999px;
+  border: none;
+}
+.chat-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(86, 28, 36, 0.5);
+}
+
+/* Hide scrollbars on horizontal mobile pill rails */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

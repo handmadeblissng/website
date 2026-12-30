@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Handmade Bliss Emblem">
+  <!-- Deep wine circular seal -->
+  <circle cx="32" cy="32" r="31" fill="#561c24" />
+  <circle cx="32" cy="32" r="27.5" fill="none" stroke="#c7b7a3" stroke-width="0.9" stroke-opacity="0.7" />
+  <circle cx="32" cy="32" r="24.5" fill="#6d2932" fill-opacity="0.55" stroke="#E8d8c4" stroke-width="0.5" stroke-opacity="0.35" />
+
+  <!-- Top & bottom micro sparkle accents -->
+  <path d="M32 10.6 L32.85 12.7 L34.95 13.55 L32.85 14.4 L32 16.5 L31.15 14.4 L29.05 13.55 L31.15 12.7 Z" fill="#E8d8c4" />
+  <path d="M32 48.8 L33.1 50.45 L32 52.1 L30.9 50.45 Z" fill="#c7b7a3" />
+
+  <!-- High-contrast editorial intertwined HB monogram -->
+  <g fill="#E8d8c4">
+    <!-- Left stem of H -->
+    <rect x="17.8" y="20" width="2.6" height="24" rx="0.2" />
+    <!-- Top & bottom serifs of H left stem -->
+    <rect x="15.8" y="20" width="6.6" height="1.05" rx="0.2" />
+    <rect x="15.8" y="42.95" width="6.6" height="1.05" rx="0.2" />
+
+    <!-- H crossbar (hairline elegance) -->
+    <rect x="20.4" y="31.35" width="9.8" height="1.1" />
+
+    <!-- Shared central stem of H and B -->
+    <rect x="29.6" y="20" width="2.6" height="24" rx="0.2" />
+    <!-- Shared top & bottom left-extending serifs -->
+    <rect x="27.6" y="20" width="9.6" height="1.05" rx="0.2" />
+    <rect x="27.6" y="42.95" width="10.4" height="1.05" rx="0.2" />
+
+    <!-- B upper & lower bowls (outer contour with inner counters) -->
+    <path
+      fill-rule="evenodd"
+      d="M32.2 20 L38.2 20 C42.8 20 45.1 22.3 45.1 25.6 C45.1 28.5 43.3 30.6 40.3 31.35 C44.2 31.9 46.8 34.25 46.8 37.8 C46.8 41.55 43.8 44 38.6 44 L32.2 44 Z M32.2 21.1 L32.2 31.2 L37.3 31.2 C40.5 31.2 42.3 29.15 42.3 25.95 C42.3 22.85 40.6 21.1 37.3 21.1 Z M32.2 32.3 L32.2 42.9 L38.1 42.9 C41.6 42.9 43.8 41.15 43.8 37.7 C43.8 34.15 41.5 32.3 37.8 32.3 Z"
+    />
+  </g>
+</svg>
